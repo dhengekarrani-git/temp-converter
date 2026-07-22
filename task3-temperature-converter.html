@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Thermal — Temperature Converter</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#101820;
+    --panel:#182330;
+    --panel-2:#1F2C3B;
+    --text:#E7ECF2;
+    --muted:#8492A3;
+    --cold:#38BDF8;
+    --hot:#FB923C;
+    --border: rgba(231,236,242,0.08);
+    --danger:#F0645A;
+    --space-1:8px; --space-2:16px; --space-3:24px; --space-4:32px;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body{
+    min-height:100vh;
+    background:
+      radial-gradient(circle at 15% 10%, rgba(56,189,248,0.10), transparent 45%),
+      radial-gradient(circle at 85% 90%, rgba(251,146,60,0.10), transparent 45%),
+      var(--bg);
+    color:var(--text);
+    font-family:'Inter', sans-serif;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:var(--space-4) var(--space-2);
+  }
+  .card{
+    width:100%;
+    max-width:480px;
+    background:var(--panel);
+    border:1px solid var(--border);
+    border-radius:16px;
+    padding:var(--space-4);
+    box-shadow:0 20px 60px rgba(0,0,0,0.35);
+  }
+  .card-head{
+    text-align:center;
+    margin-bottom:var(--space-4);
+  }
+  .card-head .eyebrow{
+    font-size:0.75rem;
+    letter-spacing:0.12em;
+    text-transform:uppercase;
+    color:var(--muted);
+    display:block;
+    margin-bottom:6px;
+  }
+  h1{
+    font-family:'Space Grotesk', sans-serif;
+    font-weight:600;
+    font-size:1.55rem;
+  }
+  .main-grid{
+    display:grid;
+    grid-template-columns:56px 1fr;
+    gap:var(--space-3);
+    align-items:stretch;
+  }
+
+  /* Thermometer visual */
+  .thermo{
+    position:relative;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+  }
+  .thermo-tube{
+    position:relative;
+    width:14px;
+    flex:1;
+    background:var(--panel-2);
+    border-radius:8px;
+    overflow:hidden;
+    border:1px solid var(--border);
+  }
+  .thermo-fill{
+    position:absolute;
+    bottom:0; left:0; right:0;
+    height:50%;
+    background:linear-gradient(180deg, var(--hot), var(--cold));
+    transition:height .35s ease;
+  }
+  .thermo-bulb{
+    width:26px; height:26px;
+    border-radius:50%;
+    background:var(--cold);
+    border:1px solid var(--border);
+    margin-top:-2px;
+    transition:background .35s ease;
+    box-shadow:0 0 16px rgba(56,189,248,0.4);
+  }
+
+  form{display:flex; flex-direction:column; gap:var(--space-3);}
+  .field label{
+    display:block;
+    font-size:0.8rem;
+    color:var(--muted);
+    margin-bottom:8px;
+  }
+  .field input[type="number"]{
+    width:100%;
+    background:var(--panel-2);
+    border:1px solid var(--border);
+    border-radius:8px;
+    padding:14px 16px;
+    color:var(--text);
+    font-family:'Space Grotesk', sans-serif;
+    font-size:1.4rem;
+    font-weight:600;
+  }
+  .field input[type="number"]:focus{
+    outline:none;
+    border-color:var(--cold);
+    box-shadow:0 0 0 3px rgba(56,189,248,0.15);
+  }
+  .field input.invalid{
+    border-color:var(--danger);
+    box-shadow:0 0 0 3px rgba(240,100,90,0.15);
+  }
+
+  .unit-select{
+    display:flex;
+    gap:8px;
+    background:var(--panel-2);
+    border:1px solid var(--border);
+    border-radius:8px;
+    padding:4px;
+  }
+  .unit-select input{display:none;}
+  .unit-select label{
+    flex:1;
+    text-align:center;
+    padding:9px 0;
+    border-radius:6px;
+    font-size:0.88rem;
+    color:var(--muted);
+    cursor:pointer;
+    transition:background .2s, color .2s;
+  }
+  .unit-select input:checked + label{
+    background:var(--panel);
+    color:var(--text);
+    box-shadow:0 0 0 1px var(--border);
+  }
+
+  .error-msg{
+    font-size:0.82rem;
+    color:var(--danger);
+    min-height:18px;
+  }
+
+  button[type="submit"]{
+    margin-top:4px;
+    background:linear-gradient(120deg, var(--hot), var(--cold));
+    color:#101820;
+    border:none;
+    border-radius:8px;
+    padding:14px;
+    font-family:'Space Grotesk', sans-serif;
+    font-weight:600;
+    font-size:1rem;
+    cursor:pointer;
+    transition:transform .15s ease, filter .15s ease;
+  }
+  button[type="submit"]:hover{filter:brightness(1.08); transform:translateY(-1px);}
+  button[type="submit"]:active{transform:translateY(0);}
+
+  .results{
+    margin-top:var(--space-3);
+    display:grid;
+    grid-template-columns:repeat(3,1fr);
+    gap:10px;
+  }
+  .result-cell{
+    background:var(--panel-2);
+    border:1px solid var(--border);
+    border-radius:10px;
+    padding:14px 10px;
+    text-align:center;
+  }
+  .result-cell .unit{
+    font-size:0.72rem;
+    color:var(--muted);
+    letter-spacing:0.04em;
+  }
+  .result-cell .val{
+    font-family:'Space Grotesk', sans-serif;
+    font-size:1.25rem;
+    font-weight:600;
+    margin-top:4px;
+  }
+  .result-cell.active{border-color:var(--cold); box-shadow:0 0 0 1px var(--cold) inset;}
+
+  .banner{
+    margin-top:var(--space-3);
+    display:none;
+    background:rgba(240,100,90,0.12);
+    border:1px solid rgba(240,100,90,0.35);
+    color:#FFC9C4;
+    border-radius:10px;
+    padding:12px 14px;
+    font-size:0.88rem;
+    line-height:1.5;
+  }
+  .banner.show{display:block;}
+
+  @media (max-width:420px){
+    .card{padding:var(--space-3);}
+    .results{grid-template-columns:1fr; gap:8px;}
+  }
+</style>
+</head>
+<body>
+
+<div class="card">
+  <div class="card-head">
+    <span class="eyebrow">Thermal</span>
+    <h1>Temperature converter</h1>
+  </div>
+
+  <div class="main-grid">
+    <div class="thermo">
+      <div class="thermo-tube"><div class="thermo-fill" id="thermoFill"></div></div>
+      <div class="thermo-bulb" id="thermoBulb"></div>
+    </div>
+
+    <form id="convertForm">
+      <div class="field">
+        <label for="tempInput">Value</label>
+        <input type="number" id="tempInput" step="any" placeholder="e.g. 21" inputmode="decimal">
+        <div class="error-msg" id="inputError"></div>
+      </div>
+
+      <div class="field">
+        <label>Input unit</label>
+        <div class="unit-select" id="unitSelect">
+          <input type="radio" name="unit" id="unitC" value="C" checked>
+          <label for="unitC">°C</label>
+          <input type="radio" name="unit" id="unitF" value="F">
+          <label for="unitF">°F</label>
+          <input type="radio" name="unit" id="unitK" value="K">
+          <label for="unitK">K</label>
+        </div>
+      </div>
+
+      <button type="submit">Convert</button>
+
+      <div class="banner" id="banner"></div>
+
+      <div class="results" id="results">
+        <div class="result-cell" id="cellC"><div class="unit">CELSIUS</div><div class="val" id="valC">—</div></div>
+        <div class="result-cell" id="cellF"><div class="unit">FAHRENHEIT</div><div class="val" id="valF">—</div></div>
+        <div class="result-cell" id="cellK"><div class="unit">KELVIN</div><div class="val" id="valK">—</div></div>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+  const form = document.getElementById('convertForm');
+  const tempInput = document.getElementById('tempInput');
+  const inputError = document.getElementById('inputError');
+  const banner = document.getElementById('banner');
+  const results = document.getElementById('results');
+  const valC = document.getElementById('valC');
+  const valF = document.getElementById('valF');
+  const valK = document.getElementById('valK');
+  const cellC = document.getElementById('cellC');
+  const cellF = document.getElementById('cellF');
+  const cellK = document.getElementById('cellK');
+  const thermoFill = document.getElementById('thermoFill');
+  const thermoBulb = document.getElementById('thermoBulb');
+
+  const ABS_ZERO_C = -273.15;
+
+  function toCelsius(value, unit){
+    if(unit === 'C') return value;
+    if(unit === 'F') return (value - 32) * 5/9;
+    if(unit === 'K') return value - 273.15;
+  }
+
+  function round(n){
+    return Math.round(n * 100) / 100;
+  }
+
+  function resetResults(){
+    valC.textContent = '—';
+    valF.textContent = '—';
+    valK.textContent = '—';
+    [cellC, cellF, cellK].forEach(c => c.classList.remove('active'));
+  }
+
+  function showBanner(msg){
+    banner.textContent = msg;
+    banner.classList.add('show');
+  }
+
+  function hideBanner(){
+    banner.classList.remove('show');
+    banner.textContent = '';
+  }
+
+  function setThermo(celsius){
+    // map -40..50 C onto 4%..96% fill, clamped
+    const clamped = Math.max(-40, Math.min(50, celsius));
+    const pct = ((clamped + 40) / 90) * 92 + 4;
+    thermoFill.style.height = pct + '%';
+    const hue = celsius <= 15 ? '#38BDF8' : celsius >= 30 ? '#FB923C' : '#C9A6E0';
+    thermoBulb.style.background = hue;
+    thermoBulb.style.boxShadow = '0 0 16px ' + hue + '66';
+  }
+
+  form.addEventListener('submit', function(e){
+    e.preventDefault();
+    hideBanner();
+    inputError.textContent = '';
+    tempInput.classList.remove('invalid');
+    resetResults();
+
+    const raw = tempInput.value.trim();
+    const unit = document.querySelector('input[name="unit"]:checked').value;
+
+    if(raw === '' || isNaN(Number(raw))){
+      inputError.textContent = 'Enter a valid number.';
+      tempInput.classList.add('invalid');
+      tempInput.focus();
+      return;
+    }
+
+    const value = Number(raw);
+    const celsius = toCelsius(value, unit);
+
+    if(celsius < ABS_ZERO_C - 1e-9){
+      showBanner('That\\'s below absolute zero (-273.15°C) — nothing can get that cold. Try a value at or above absolute zero.');
+      return;
+    }
+
+    const fahrenheit = celsius * 9/5 + 32;
+    const kelvin = celsius + 273.15;
+
+    valC.textContent = round(celsius) + '°C';
+    valF.textContent = round(fahrenheit) + '°F';
+    valK.textContent = round(kelvin) + ' K';
+
+    if(unit === 'C') cellC.classList.add('active');
+    if(unit === 'F') cellF.classList.add('active');
+    if(unit === 'K') cellK.classList.add('active');
+
+    setThermo(celsius);
+  });
+
+  // live-clear error state while typing
+  tempInput.addEventListener('input', function(){
+    if(inputError.textContent){
+      inputError.textContent = '';
+      tempInput.classList.remove('invalid');
+    }
+  });
+</script>
+
+</body>
+</html>
